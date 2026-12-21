@@ -1,0 +1,60 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'vendor/leaflet/leaflet.css' %}">
+<script src="{% static 'vendor/leaflet/leaflet.js' %}" defer></script>
+<script src="{% static 'assets/js/navigation.js' %}" defer></script>
+{% endblock %}
+{% block title %}Road explorer{% endblock %}
+{% block section %}Road explorer{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">COMMUNITY OBSERVATIONS</p><h1>A clearer view of the road.</h1><p class="muted">Explore active road reports shared by the community.</p></div><a class="button button-primary" href="{% url 'report-create' %}">+ New road report</a></div>
+<section class="panel">
+<details class="route-planner" open><summary>Plan a drive and enable road-danger warnings</summary>
+    <p class="muted">Set up while parked. Reports are unverified observations within 50 metres of the route, not a guarantee of road safety. Routing shares journey coordinates with the configured provider.</p>
+    <form id="route-form">{% csrf_token %}
+        <div class="route-fields">
+            <div><label for="start-latitude">Start latitude</label><input id="start-latitude" type="number" step="any" min="-85.05" max="85.05" required></div>
+            <div><label for="start-longitude">Start longitude</label><input id="start-longitude" type="number" step="any" min="-180" max="180" required></div>
+            <div><label for="destination-latitude">Destination latitude</label><input id="destination-latitude" type="number" step="any" min="-85.05" max="85.05" required></div>
+            <div><label for="destination-longitude">Destination longitude</label><input id="destination-longitude" type="number" step="any" min="-180" max="180" required></div>
+        </div>
+        <div class="actions">
+            <button type="button" class="button button-secondary" id="route-location">Use my location</button>
+            <button type="button" class="button button-secondary" data-pick-route="start">Pick start on map</button>
+            <button type="button" class="button button-secondary" data-pick-route="destination">Pick destination on map</button>
+            <button class="button button-primary" id="plan-routes" type="submit">Find alternative routes</button>
+        </div>
+        <div class="route-options"><label for="route-preference">Default selection</label><select id="route-preference"><option value="fastest">Fastest estimated route</option><option value="reports">Fewer reported issues, then fastest</option></select></div>
+    </form>
+    <div id="route-choices" class="route-choices" aria-label="Route alternatives"></div>
+    <p class="muted">Report counts are a planning-time snapshot. Alternatives depend on the provider; sometimes only one route exists. Fewer reports does not guarantee a safer route.</p>
+    <div class="actions">
+        <label class="inline-choice"><input id="route-voice" type="checkbox" checked> Voice warnings</label>
+        <button id="start-driver-alerts" type="button" class="button button-primary" disabled>Start driver alerts</button>
+        <button id="stop-driver-alerts" type="button" class="button button-secondary" disabled>Stop alerts</button>
+    </div>
+    <p id="navigation-status" role="status" aria-live="polite">Choose start and destination coordinates, or pick points on the map.</p>
+    <p id="navigation-instruction" class="navigation-instruction" aria-live="polite"></p>
+    <div id="hazard-alert" class="notice notice-warning" role="alert" hidden></div>
+    <p class="muted">Keep this page open for web alerts. Background browser delivery is not guaranteed. GPS fixes over 15 seconds old or less accurate than 50 metres cannot be used to assess dangers.</p>
+</details>
+<form method="get" class="filter-bar" role="search"><div class="filter-search"><label for="explorer-search">Search road reports</label><input id="explorer-search" type="search" name="q" value="{{ query }}" placeholder="Search descriptions or report types"></div><div><label for="explorer-type">Report type</label><select id="explorer-type" name="type"><option value="">All report types</option>{% for report_type in report_types %}<option value="{{ report_type.pk }}" {% if selected_type == report_type.pk|stringformat:"s" %}selected{% endif %}>{{ report_type.name }}</option>{% endfor %}</select></div><button class="button button-primary" type="submit">Apply filters</button><a class="text-link" href="{% url 'map' %}">Reset</a></form>
+<div class="explorer-layout">
+    <div class="coordinate-panel"><div class="coordinate-heading"><span class="pill pill-green">{{ result_count }} active report{{ result_count|pluralize }}</span><button class="button button-secondary button-small" type="button" data-clear-selection hidden>Clear selection</button></div>
+        <div class="street-map-frame"><div id="street-map" role="region" aria-label="OpenStreetMap road reports street map"></div></div>
+        <div class="coordinate-footer"><span>&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></span><a id="street-map-link" href="https://www.openstreetmap.org/#map=13/-1.27263/36.80551" target="_blank" rel="noopener">Open larger map &rarr;</a></div>
+        <p id="street-map-status" class="muted" role="status">Street maps require an internet connection and JavaScript. Report coordinates remain available below.</p>
+        <details class="coordinate-overview"><summary>All report coordinates &middot; no external map required</summary>
+        <div class="coordinate-canvas"><svg id="coordinate-explorer" viewBox="0 0 800 520" role="group" aria-labelledby="explorer-title explorer-description"><title id="explorer-title">Road report coordinates</title><desc id="explorer-description">A coordinate plot of all matching road reports. Use the report list to select a location. This overview is not a street map.</desc><defs><pattern id="coordinate-grid" width="50" height="50" patternUnits="userSpaceOnUse"><path d="M 50 0 L 0 0 0 50" fill="none" stroke="#d8e5df" stroke-width="1"/></pattern></defs><rect width="800" height="520" fill="#eef5f1"/><rect width="800" height="520" fill="url(#coordinate-grid)"/><g id="coordinate-points"></g><text x="400" y="260" text-anchor="middle" fill="#4a665a" id="coordinate-placeholder">Report locations appear here when JavaScript is enabled.</text></svg></div>
+        </details>
+        <div id="point-detail" class="point-detail" role="status" aria-live="polite">Select a report from the list to inspect its location.</div>
+        <noscript><div class="notice notice-warning">JavaScript is disabled. Use the larger-map link or report coordinates in the list.</div></noscript>
+    </div>
+    <div class="explorer-results"><div class="results-heading"><h2>Road observations</h2><small class="muted">{% if result_count > 500 %}Showing the latest 500 of {{ result_count }}. Refine your filters.{% else %}{{ result_count }} matching report{{ result_count|pluralize }}{% endif %}</small></div>
+        {% for report in reports %}<article class="explorer-card" id="report-{{ report.pk }}"><span class="pill pill-green">{{ report.report_type.name }}</span><h3>{{ report.report_description|default:report.report_sub_type.name }}</h3><p>{{ report.report_sub_type.name }} &middot; {{ report.reported_at|date:"M j, Y" }}</p><small>{{ report.latitude|floatformat:5 }}, {{ report.longitude|floatformat:5 }}</small><div class="actions"><button type="button" class="text-button" data-select-point="{{ report.pk }}" hidden>Locate report &rarr;</button>{% if report.user_id == user.pk %}<a class="text-link" href="{% url 'report-edit' report.pk %}">Edit</a>{% endif %}</div></article>{% empty %}<div class="empty-state"><span class="empty-icon" aria-hidden="true">&#9673;</span><h3>No matching reports</h3><p>Try different filters or share the first road observation.</p><a class="text-link" href="{% url 'report-create' %}">Add a road report &rarr;</a></div>{% endfor %}
+    </div>
+</div>
+</section>
+{{ points|json_script:"road-report-data" }}
+{% endblock %}

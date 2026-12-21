@@ -1,0 +1,52 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Road insights for sustainable mobility. Report road issues, explore community observations, and manage your journeys.">
+    <title>{% block title %}Overview{% endblock %} | RoISUM</title>
+    {% block extra_head %}{% endblock %}
+    <link rel="stylesheet" href="{% static 'assets/css/roisum.css' %}">
+    <script src="{% static 'assets/js/roisum.js' %}" defer></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<aside class="sidebar">
+    <a class="brand" href="{% url 'index' %}" aria-label="RoISUM home">
+        <span class="brand-mark" aria-hidden="true">R<span>.</span></span>
+        <span>RoISUM<small>ROAD INTELLIGENCE</small></span>
+    </a>
+    <span class="nav-caption">WORKSPACE</span>
+    {% with current=request.resolver_match.url_name %}
+    <nav class="navigation" aria-label="Main navigation">
+        <a href="{% url 'index' %}" {% if current == 'index' %}aria-current="page"{% endif %}><span aria-hidden="true">&#9638;</span> Overview</a>
+        <a href="{% url 'map' %}" {% if current == 'map' %}aria-current="page"{% endif %}><span aria-hidden="true">&#9673;</span> Road explorer</a>
+        {% if user.is_authenticated %}
+        <a href="{% url 'reports' %}" {% if current == 'reports' or current == 'report-create' or current == 'report-edit' %}aria-current="page"{% endif %}><span aria-hidden="true">&#9873;</span> My reports</a>
+        <a href="{% url 'trips' %}" {% if current == 'trips' or current == 'trip-create' or current == 'trip-edit' %}aria-current="page"{% endif %}><span aria-hidden="true">&#8644;</span> My trips</a>
+        <a href="{% url 'profile' %}" {% if current == 'profile' %}aria-current="page"{% endif %}><span aria-hidden="true">&#9678;</span> Profile</a>
+        {% endif %}
+    </nav>
+    {% endwith %}
+    <div class="sidebar-note"><span class="status-dot"></span> Better roads. Together.<p>Your observations help build a more informed mobility community.</p></div>
+    <div class="sidebar-account">
+        {% if user.is_authenticated %}
+        <a class="account-link" href="{% url 'profile' %}"><span class="avatar">{{ user.first_name|default:user.email|first|upper }}</span><span>{{ user.first_name|default:"Your account" }}<small>Personal workspace</small></span></a>
+        <form action="{% url 'logout' %}" method="post">{% csrf_token %}<button class="text-button" type="submit">Sign out &rarr;</button></form>
+        {% else %}
+        <a class="button button-primary" href="{% url 'login' %}">Sign in &rarr;</a>
+        {% endif %}
+    </div>
+</aside>
+<div class="workspace">
+    <header class="topbar"><span>Road insights <span class="muted">/</span> <strong>{% block section %}Workspace{% endblock %}</strong></span><span class="topbar-tag"><span class="status-dot"></span> Sustainable mobility</span></header>
+    <main id="main" class="main-content">
+        {% if messages %}<div class="notifications" aria-live="polite">{% for message in messages %}<div class="notice notice-{{ message.tags }}" {% if message.tags == 'error' %}role="alert"{% endif %}>{{ message }}</div>{% endfor %}</div>{% endif %}
+        {% block content %}{% endblock %}
+    </main>
+    <footer class="footer"><span>&copy; {% now "Y" %} RoISUM</span><span>Road insights for sustainable mobility</span></footer>
+</div>
+{% block scripts %}{% endblock %}
+</body>
+</html>

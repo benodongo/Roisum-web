@@ -1,0 +1,7 @@
+{% extends 'base.html' %}
+{% block title %}Create account{% endblock %}
+{% block section %}Create account{% endblock %}
+{% block content %}
+<div class="auth-layout"><section class="auth-intro"><p class="eyebrow">BETTER ROADS START WITH US</p><h1>A small contribution.<br>A better journey.</h1><p>Join a community sharing road observations for more informed, sustainable mobility.</p><div class="auth-promise"><span class="status-dot"></span> Your next insight could make a difference.</div></section>
+<section class="panel auth-panel"><h2>Create your account</h2><p class="muted">One workspace for your reports and journeys.</p><form method="post">{% csrf_token %}{% include 'includes/form_fields.html' %}<button class="button button-primary button-full" type="submit">Create account &rarr;</button></form><p class="auth-switch">Already have an account? <a class="text-link" href="{% url 'login' %}">Sign in</a></p></section></div>
+{% endblock %}

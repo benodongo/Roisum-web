@@ -1,0 +1,10 @@
+{% extends 'base.html' %}
+{% block title %}My trips{% endblock %}
+{% block section %}My trips{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">YOUR JOURNEYS</p><h1>My trips</h1><p class="muted">Every journey, organized. Add sensor files whenever you have them.</p></div><a class="button button-primary" href="{% url 'trip-create' %}">+ Record a trip</a></div>
+<section class="panel"><div class="table-wrap"><table><caption class="sr-only">Your recorded trips</caption><thead><tr><th>Journey</th><th>Start &rarr; Destination</th><th>Status</th><th>Sensor data</th><th><span class="sr-only">Actions</span></th></tr></thead><tbody>
+{% for trip in page_obj %}<tr><td><strong>Journey #{{ trip.pk }}</strong><small>{{ trip.start_time|date:"M j, Y · H:i" }} UTC</small></td><td>{{ trip.start_point_lat|floatformat:4 }}, {{ trip.start_point_long|floatformat:4 }}<small>&rarr; {{ trip.destination_lat|floatformat:4 }}, {{ trip.destination_long|floatformat:4 }}</small></td><td><span class="pill {% if trip.end_time %}pill-neutral{% else %}pill-green{% endif %}">{% if trip.end_time %}Completed{% else %}In progress{% endif %}</span></td><td>{% if trip.trip_data %}Attached{% else %}<span class="muted">Not attached</span>{% endif %}</td><td><a class="text-link" href="{% url 'trip-edit' trip.pk %}">Edit<span class="sr-only"> trip {{ trip.pk }}</span> &rarr;</a></td></tr>
+{% empty %}<tr><td colspan="5"><div class="empty-state"><span class="empty-icon" aria-hidden="true">&#8644;</span><h2>Your next journey starts here</h2><p>Save your trip details and keep a record of where you have been.</p><a class="button button-secondary" href="{% url 'trip-create' %}">Record your first trip</a></div></td></tr>{% endfor %}
+</tbody></table></div>{% include 'includes/pagination.html' %}</section>
+{% endblock %}

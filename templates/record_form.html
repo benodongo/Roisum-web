@@ -1,0 +1,12 @@
+{% extends 'base.html' %}
+{% block title %}{{ title }}{% endblock %}
+{% block section %}{% if is_report %}Road reports{% else %}Trips{% endif %}{% endblock %}
+{% block content %}
+<div class="page-heading"><div><a class="text-link" href="{{ cancel_url }}">&larr; Back to {% if is_report %}reports{% else %}trips{% endif %}</a><h1>{{ title }}</h1><p class="muted">{{ subtitle }}</p></div></div>
+<div class="form-layout"><section class="panel form-panel">
+    <form method="post" enctype="multipart/form-data" {% if is_report %}data-report-form{% endif %}>{% csrf_token %}
+        {% include 'includes/form_fields.html' %}
+        <div class="form-actions"><button class="button button-primary" type="submit">Save {% if is_report %}report{% else %}trip{% endif %}</button><a class="button button-secondary" href="{{ cancel_url }}">Cancel</a></div>
+    </form>
+</section><aside class="panel form-guide"><p class="eyebrow">A LITTLE GUIDANCE</p><h2>Good details go a long way.</h2><p>Use decimal coordinates: latitude from -90 to 90 and longitude from -180 to 180.</p><p>All dates and times are entered and displayed in UTC.</p>{% if is_report %}<p>Choose the report type first, then a matching category. An administrator manages these options.</p><p>Uncheck the active box when the issue has been resolved.</p>{% if not form.fields.report_type.queryset.exists %}<div class="notice notice-warning">No report types are available yet. Ask an administrator to add report types and categories in Django admin.</div>{% endif %}{% else %}<p>Leave the end time blank for a journey that is still in progress.</p><p>Sensor files are stored with your trip; automated analysis is not enabled. The ML scripts remain standalone experiments.</p>{% endif %}</aside></div>
+{% endblock %}
